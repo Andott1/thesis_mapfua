@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CECM prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap">
+<style>
+/* VOICE work: a technical demo for a thesis panel, exact and calm
+   IDEA a precision instrument: the grid is the dial, the readout sits beside it
+   PICTURE the live grid with selected routes, witnesses and the validated plan stepping
+   COLOUR aluminium ground, black ink, orange pointer for the assigned agent and moved agents
+   TYPE Geist 500 display, Geist text
+   LAYOUT laptop: grid 60% left, readout right, tables below; phone: title, grid, controls, readout */
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--panel:light-dark(#f6f6f7,#1d1f22);--ink:light-dark(#111,#eceef0);--mute:light-dark(#5b5f66,#9aa0a8);--line:light-dark(#c9ccd1,#33373c);--wall:light-dark(#2a2c30,#000);--cell:light-dark(#fff,#2a2d31);--cor:light-dark(#fde3d6,#3a2a22);--acc:#ff4f00;--a2:light-dark(#1d4ed8,#7aa2ff);--a3:light-dark(#0f766e,#5eead4);--a4:light-dark(#7c3aed,#c4b5fd)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-inline:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,4vw,44px);line-height:1.05;letter-spacing:-.02em;font-weight:500;margin:0 0 8px;text-wrap:balance}
+h2{font-size:22px;font-weight:500;letter-spacing:-.01em;margin:0 0 10px}
+.lead{max-width:70ch;margin:0;color:var(--ink)}
+.small{font-size:13px;color:var(--mute)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0 14px}
+select,button{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:0 12px}
+button{cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.seg{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border:0;border-radius:0;border-right:1px solid var(--line);background:var(--panel)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+label.tg{display:flex;gap:8px;align-items:center;font-size:15px;min-height:44px}
+label.tg input{width:20px;height:20px;accent-color:var(--acc)}
+.main{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;align-items:stretch}
+.fig{position:relative;min-height:380px;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{paint-order:stroke;stroke:var(--cell);stroke-width:3px;font-family:Geist,sans-serif}
+.read{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(6.5em,1fr));gap:10px}
+.big div{border-top:2px solid var(--ink);padding-top:6px}
+.big b{display:block;font-size:clamp(28px,3vw,36px);font-weight:500;line-height:1.1;white-space:nowrap}
+.big div.hot{border-color:var(--acc)}
+.big div.hot b{color:var(--acc)}
+.steps{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.steps input[type=range]{flex:1 1 140px;accent-color:var(--acc);height:44px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:15px;margin:0}
+.kv dt{color:var(--mute)}.kv dd{margin:0}
+.ok{color:light-dark(#15803d,#4ade80)}.bad{color:light-dark(#b91c1c,#f87171)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-weight:500;color:var(--mute);font-size:13px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.pick{cursor:pointer}tr.pick:hover td{background:color-mix(in srgb,var(--acc) 8%,transparent)}
+tr.cur td{background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.tag{display:inline-block;font-size:12px;padding:1px 6px;border-radius:4px;border:1px solid var(--line);margin:0 3px 2px 0;white-space:nowrap}
+.tag.c{background:var(--acc);border-color:var(--acc);color:#fff}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:14px;margin:6px 0 18px}
+.tiles div{border-top:2px solid var(--ink);padding-top:6px}
+.tiles b{display:block;font-size:30px;font-weight:500;line-height:1.15}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+ul{padding-left:20px;margin:6px 0}
+li{margin:3px 0}
+code{font-size:14px;overflow-wrap:anywhere}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);margin-top:8px}
+.legend i{display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:5px;border-radius:3px}
+@media(max-width:900px){.main,.cols{grid-template-columns:minmax(0,1fr)}.fig{min-height:320px}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<section class="band"><div class="wrap">
+<h1>CECM initial prototype</h1>
+<p class="lead" id="finding">Loading results…</p>
+<div class="bar">
+  <select id="inst" aria-label="Instance"></select>
+  <div class="seg" id="meth" role="group" aria-label="Method"></div>
+  <label class="tg"><input type="checkbox" id="wit" checked> Witnesses</label>
+  <label class="tg"><input type="checkbox" id="filt"> Assigned-only filter</label>
+</div>
+<div class="main">
+  <div>
+    <div class="fig" id="figbox"><svg id="grid" role="img" aria-label="Grid with selected routes and plan"></svg></div>
+    <div class="legend">
+      <span><i style="background:var(--wall)"></i>wall</span>
+      <span><i style="background:var(--cor)"></i>corridor interior</span>
+      <span><i style="background:var(--acc)"></i>assigned agent and route</span>
+      <span><i style="border:2px solid var(--acc);background:var(--cell)"></i>unassigned agent that has moved (counts toward NUA)</span>
+      <span><i style="border:2px dashed var(--mute)"></i>witness walk to a refuge</span>
+    </div>
+  </div>
+  <div class="read">
+    <div class="big" id="big"></div>
+    <div class="steps">
+      <button id="prev" aria-label="Previous step">◀</button>
+      <button id="play">Play</button>
+      <button id="next" aria-label="Next step">▶</button>
+      <input type="range" id="t" min="0" max="0" value="0" aria-label="Time step">
+      <span id="tl" class="small" style="white-space:nowrap">t = 0</span>
+    </div>
+    <dl class="kv" id="kv"></dl>
+    <div>
+      <div class="small" style="margin-bottom:4px">Budgets tested by Stage B (static verdict from CECM vs exact verdict)</div>
+      <div class="scroll"><table id="bt"></table></div>
+    </div>
+  </div>
+</div>
+<p class="small" id="note" style="margin-top:12px"></p>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Route combinations for this instance</h2>
+<p class="small" style="margin-top:0">Every method chooses from the same pools. Key for CECM is (q, |D|, ranks); JU is (|D|, ranks); F takes rank 0. q = m + 1 means no static cover.</p>
+<div class="scroll"><table id="combos"></table></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2 id="allh">All prototype instances</h2>
+<div class="tiles" id="tiles"></div>
+<div class="scroll"><table id="all"></table></div>
+<p class="small">Click a row to open it above. NUA is the validated Stage B minimum for the selected routes; a blank means no validated plan (status shown).</p>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap cols">
+<div>
+<h2>What the prototype implements</h2>
+<ul>
+<li>Candidate routes (3.3): BFS distances, shortest-route DAG, depth-first enumeration (descending y, then ascending x) up to 1,000 routes, first route per obstruction signature, K = 8.</li>
+<li>Corridors and witnesses (3.4): degree-two chains with two distinct endpoints, visited segments and local exits, radius-two witnesses with label sets.</li>
+<li>Scores (3.5): minimum enabling budget with augmenting-path matching and sentinel m + 1; JU, F, REUSE and ADD; blocker lower bound LB.</li>
+<li>Stage B (3.7): budget feasibility search with frozen agents outside the budget, classical criterion, 60 s cap per method.</li>
+<li>Independent validator (3.7): occupancy, legal moves, no swaps, route following, simultaneous goals, recounted NUA, no move outside the budget.</li>
+</ul>
+</div>
+<div>
+<h2>Not yet in the prototype</h2>
+<ul>
+<li>Unrestricted NUA-optimal reference (E3) and the Segal (2026) cross-check.</li>
+<li>Reachability (MAPF-RO) and disappear-at-target variants for E7.</li>
+<li>The a = 3 and a = 4 extension, worker-process caps and the full logging schema of 3.11.</li>
+<li>Parent maps here are hand-made stand-ins for Families A to C, not the final generator.</li>
+</ul>
+<p class="small" id="env"></p>
+</div>
+</div></section>
+
+<script>
+{
+const S={data:null,run:null,meth:'CECM',t:0,timer:null};
+const $=id=>document.getElementById(id);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const METHODS=['F','JU','CECM','REUSE','ADD'];
+const ACOL=['var(--acc)','var(--a2)','var(--a3)','var(--a4)'];
+const key=c=>c[0]+','+c[1];
+
+function runsFor(filt){return S.data.runs.filter(r=>r.assigned_filter===filt)}
+function curRuns(){return runsFor($('filt').checked)}
+
+function pickRun(i){const rs=curRuns();S.run=rs[Math.max(0,Math.min(i,rs.length-1))];$('inst').value=String(rs.indexOf(S.run));S.t=0;stop();render()}
+
+function render(){drawGrid();readout();combos();allTable()}
+
+function mres(){return S.run.methods[S.meth]}
+
+function drawGrid(){
+  const s=$('grid'),W=s.clientWidth,H=s.clientHeight,r=S.run,I=r.instance,m=mres();
+  if(!W||!H)return;
+  const pad=16,cs=Math.floor(Math.min((W-2*pad)/I.width,(H-2*pad)/I.height));
+  const ox=(W-cs*I.width)/2,oy=(H-cs*I.height)/2;
+  const X=x=>ox+x*cs,Y=y=>oy+(I.height-1-y)*cs,CX=x=>X(x)+cs/2,CY=y=>Y(y)+cs/2;
+  const cells=new Set(I.cells.map(key)),cor=new Set();
+  r.corridors.forEach(c=>c.interior.forEach(v=>cor.add(key(v))));
+  let o='';
+  for(let y=0;y<I.height;y++)for(let x=0;x<I.width;x++){
+    const k=x+','+y,f=cells.has(k);
+    o+=`<rect x="${X(x)+1}" y="${Y(y)+1}" width="${cs-2}" height="${cs-2}" rx="3" fill="${f?(cor.has(k)?'var(--cor)':'var(--cell)'):'var(--wall)'}"/>`;
+  }
+  // goals
+  I.assigned.forEach((a,i)=>{o+=`<rect x="${X(a.goal[0])+4}" y="${Y(a.goal[1])+4}" width="${cs-8}" height="${cs-8}" rx="4" fill="none" stroke="${ACOL[i%4]}" stroke-width="2" stroke-dasharray="5 4"/>`;
+    o+=`<text x="${X(a.goal[0])+cs-6}" y="${Y(a.goal[1])+cs-7}" text-anchor="end" font-size="${Math.max(11,cs*.2)}" fill="${ACOL[i%4]}">g${esc(a.id)}</text>`});
+  if(m.routes){
+    // witnesses of the selected combination
+    if($('wit').checked){const c=r.combos.find(c=>c.ranks.join()===m.ranks.join());
+      if(c)c.witnesses.forEach(w=>{o+=`<polyline points="${w.walk.map(v=>CX(v[0])+','+CY(v[1])).join(' ')}" fill="none" stroke="var(--mute)" stroke-width="2" stroke-dasharray="4 5" opacity=".8"/>`;
+        o+=`<circle cx="${CX(w.refuge[0])}" cy="${CY(w.refuge[1])}" r="${cs*.12}" fill="none" stroke="var(--mute)" stroke-width="2"/>`})}
+    m.routes.forEach((rt,i)=>{o+=`<polyline points="${rt.map(v=>CX(v[0])+','+CY(v[1])).join(' ')}" fill="none" stroke="${ACOL[i%4]}" stroke-width="${Math.max(3,cs*.09)}" stroke-linejoin="round" stroke-linecap="round" opacity=".55"/>`});
+  }
+  // agents at time t
+  const plan=m.plan,st=plan?plan[Math.min(S.t,plan.length-1)]:null;
+  const pos=id=>st?st[id]:null;
+  const moved=new Set();
+  if(plan)for(let t=0;t<=Math.min(S.t,plan.length-1);t++)I.unassigned.forEach(u=>{const p=plan[t][u.id];if(p[0]!==u.start[0]||p[1]!==u.start[1])moved.add(u.id)});
+  const fs=Math.max(12,cs*.26);
+  I.unassigned.forEach(u=>{const p=pos(u.id)||u.start,mv=moved.has(u.id);
+    o+=`<circle cx="${CX(p[0])}" cy="${CY(p[1])}" r="${cs*.32}" fill="var(--cell)" stroke="${mv?'var(--acc)':'var(--ink)'}" stroke-width="${mv?4:1.5}"/>`;
+    o+=`<text x="${CX(p[0])}" y="${CY(p[1])+fs*.35}" text-anchor="middle" font-size="${fs}" fill="var(--ink)">${esc(u.id)}</text>`});
+  I.assigned.forEach((a,i)=>{const p=pos(a.id)||a.start;
+    o+=`<rect x="${CX(p[0])-cs*.33}" y="${CY(p[1])-cs*.33}" width="${cs*.66}" height="${cs*.66}" rx="5" fill="${ACOL[i%4]}"/>`;
+    o+=`<text x="${CX(p[0])}" y="${CY(p[1])+fs*.35}" text-anchor="middle" font-size="${fs}" fill="#fff" style="stroke:none">${esc(a.id)}</text>`});
+  s.innerHTML=o;
+}
+
+function readout(){
+  const r=S.run,m=mres(),M=r.instance.unassigned.length;
+  const qtxt=m.q===undefined?'–':(m.q>M?`${m.q}*`:m.q);
+  const nua=m.nua===null||m.nua===undefined?'–':m.nua;
+  $('big').innerHTML=`<div><span class="small">Score q</span><b>${esc(qtxt)}</b></div><div><span class="small">Blockers |D|</span><b>${m.D?m.D.length:'–'}</b></div><div class="hot"><span class="small">Validated NUA</span><b>${esc(nua)}</b></div>`;
+  const plen=m.plan?m.plan.length-1:0;$('t').max=plen;$('t').value=S.t;$('tl').textContent=`t = ${S.t} / ${plen}`;
+  const v=m.valid===true?'<span class="ok">passed</span>':m.valid===false?'<span class="bad">failed</span>':'not run';
+  $('kv').innerHTML=[['Method',S.meth],['Route ranks',m.ranks?m.ranks.join(', '):'–'],['Direct blockers D',m.D&&m.D.length?m.D.join(', '):'none'],['Stage B status',m.status],['Budget moved',m.budget?(m.budget.length?m.budget.join(', '):'none'):'–'],['Validator',v],['Stage B time',m.stage_b_seconds!==undefined?m.stage_b_seconds.toFixed(3)+' s':'–'],['States expanded',m.states!==undefined?m.states.toLocaleString():'–'],['LB for instance',r.LB??'–']]
+    .map(([k,x])=>`<dt>${esc(k)}</dt><dd>${k==='Validator'?x:esc(x)}</dd>`).join('');
+  const bt=m.budget_tests||[];
+  $('bt').innerHTML='<tr><th>Budget</th><th>Static</th><th>Exact</th><th class="n">States</th></tr>'+(bt.length?bt.map(b=>`<tr><td>{${esc(b.budget.join(', '))}}</td><td>${b.static?'cover':'no cover'}</td><td>${b.exact===null?'cutoff':b.exact?'feasible':'infeasible'}</td><td class="n">${b.states.toLocaleString()}</td></tr>`).join(''):'<tr><td colspan="4" class="small">None: the assigned agents cannot finish along these routes even with every unassigned agent removed.</td></tr>');
+  $('note').textContent=r.instance.note+(M?` m = ${M}. * marks the no-static-cover sentinel m + 1.`:'');
+}
+
+function combos(){
+  const r=S.run,sel={};METHODS.forEach(k=>{const m=r.methods[k];if(m.ranks)(sel[m.ranks.join()]??=[]).push(k)});
+  const cur=mres().ranks?mres().ranks.join():'';const M=r.instance.unassigned.length;
+  const rows=[...r.combos].sort((a,b)=>a.q-b.q||a.D.length-b.D.length||a.ranks.join().localeCompare(b.ranks.join()));
+  $('combos').innerHTML='<tr><th>Ranks</th><th>D</th><th>Demands J</th><th class="n">q</th><th class="n">REUSE</th><th class="n">ADD</th><th>Assigned-only</th><th>Chosen by</th></tr>'+rows.map(c=>{const k=c.ranks.join();
+    return `<tr class="${k===cur?'cur':''}"><td>${esc(c.ranks.join(', '))}</td><td>${esc(c.D.join(', ')||'none')}</td><td>${esc(c.J.join(', ')||'none')}</td><td class="n">${esc(c.q>M?c.q+'*':c.q)}</td><td class="n">${esc(c.q_reuse)}</td><td class="n">${esc(c.q_add)}</td><td>${c.assigned_ok===null?'not checked':c.assigned_ok?'feasible':'infeasible'}</td><td>${(sel[k]||[]).map(x=>`<span class="tag ${x==='CECM'?'c':''}">${esc(x)}</span>`).join('')}</td></tr>`}).join('');
+}
+
+function allTable(){
+  const rs=curRuns();let w=0,t=0,l=0,wf=0,tf=0,lf=0,done={F:0,JU:0,CECM:0},maxB=0;
+  rs.forEach(r=>{const n=k=>r.methods[k].nua;['F','JU','CECM'].forEach(k=>{if(n(k)!=null)done[k]++;maxB=Math.max(maxB,r.methods[k].stage_b_seconds||0)});
+    if(n('CECM')!=null&&n('JU')!=null){const d=n('CECM')-n('JU');d<0?w++:d>0?l++:t++}
+    if(n('CECM')!=null&&n('F')!=null){const d=n('CECM')-n('F');d<0?wf++:d>0?lf++:tf++}});
+  $('allh').textContent=`All prototype instances (${rs.length})`;
+  $('tiles').innerHTML=`<div><span class="small">CECM vs JU, NUA</span><b>${w} / ${t} / ${l}</b><span class="small">wins / ties / losses</span></div><div><span class="small">CECM vs F, NUA</span><b>${wf} / ${tf} / ${lf}</b><span class="small">wins / ties / losses</span></div><div><span class="small">Validated plans</span><b>${done.CECM} / ${done.JU} / ${done.F}</b><span class="small">CECM / JU / F of ${rs.length}</span></div><div><span class="small">Slowest Stage B</span><b>${maxB.toFixed(1)} s</b><span class="small">cap ${S.data.time_limit} s</span></div>`;
+  const cell=m=>m.nua!=null?esc(m.nua):`<span class="small">${esc(m.status)}</span>`;
+  $('all').innerHTML='<tr><th>Instance</th><th class="n">Cells</th><th class="n">m</th><th class="n">LB</th><th class="n">F</th><th class="n">JU</th><th class="n">CECM</th><th class="n">CECM − JU</th><th class="n">Stage B, CECM</th></tr>'+rs.map((r,i)=>{const M=r.methods,d=M.CECM.nua!=null&&M.JU.nua!=null?M.CECM.nua-M.JU.nua:'';
+    return `<tr class="pick ${r===S.run?'cur':''}" data-i="${i}" tabindex="0"><td>${esc(r.instance.name)}</td><td class="n">${r.instance.cells.length}</td><td class="n">${r.instance.unassigned.length}</td><td class="n">${esc(r.LB??'–')}</td><td class="n">${cell(M.F)}</td><td class="n">${cell(M.JU)}</td><td class="n">${cell(M.CECM)}</td><td class="n">${d===''?'':(d>0?'+':'')+d}</td><td class="n">${(M.CECM.stage_b_seconds??0).toFixed(2)} s</td></tr>`}).join('');
+}
+
+function finding(){
+  const w=S.data.runs.find(r=>r.stratum==='worked'&&!r.assigned_filter),M=w.methods;
+  $('finding').textContent=`On the worked example, CECM selects the lower route (q = ${M.CECM.q}) and the validated plan moves ${M.CECM.nua} unassigned agents; blocker counting (JU) and first-route selection (F) select the upper route, which has fewer blockers but needs NUA ${M.JU.nua}. `;
+  const g=S.data.runs.filter(r=>r.stratum!=='worked'&&!r.assigned_filter);let diff=0,both=0,fw=0;
+  g.forEach(r=>{const n=k=>r.methods[k].nua;if(n('CECM')!=null&&n('JU')!=null){both++;if(n('CECM')!==n('JU'))diff++}if(n('CECM')!=null&&n('F')!=null&&n('CECM')<n('F'))fw++});
+  $('finding').textContent+=`On the ${g.length} generated instances, CECM and JU ${diff?`differ in validated NUA on ${diff} of ${both}`:`reach the same validated NUA on all ${both} that both complete`}, and CECM needs fewer moved agents than F on ${fw}.`;
+}
+
+function stop(){if(S.timer){clearInterval(S.timer);S.timer=null;$('play').textContent='Play'}}
+function step(d){const m=mres();if(!m.plan)return;S.t=Math.max(0,Math.min(m.plan.length-1,S.t+d));drawGrid();readout()}
+
+function boot(d){
+  S.data=d;
+  $('meth').innerHTML=METHODS.map(k=>`<button id="m-${k}" aria-pressed="${k===S.meth}">${k}</button>`).join('');
+  $('meth').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.meth=b.textContent;[...$('meth').children].forEach(x=>x.setAttribute('aria-pressed',x===b));S.t=0;stop();render()});
+  const fill=()=>{$('inst').innerHTML=curRuns().map((r,i)=>`<option value="${i}">${esc(r.instance.name)}</option>`).join('')};
+  fill();
+  $('inst').addEventListener('change',e=>pickRun(+e.target.value));
+  $('filt').addEventListener('change',()=>{const name=S.run.instance.name;fill();const rs=curRuns();pickRun(Math.max(0,rs.findIndex(r=>r.instance.name===name)))});
+  $('wit').addEventListener('change',drawGrid);
+  $('prev').addEventListener('click',()=>{stop();step(-1)});
+  $('next').addEventListener('click',()=>{stop();step(1)});
+  $('t').addEventListener('input',e=>{stop();S.t=+e.target.value;drawGrid();readout()});
+  $('play').addEventListener('click',()=>{if(S.timer){stop();return}const m=mres();if(!m.plan)return;if(S.t>=m.plan.length-1)S.t=0;$('play').textContent='Pause';S.timer=setInterval(()=>{if(S.t>=mres().plan.length-1){stop();return}step(1)},650)});
+  $('all').addEventListener('click',e=>{const tr=e.target.closest('tr[data-i]');if(tr){pickRun(+tr.dataset.i);window.scrollTo({top:0,behavior:'smooth'})}});
+  $('all').addEventListener('keydown',e=>{const tr=e.target.closest('tr[data-i]');if(tr&&e.key==='Enter')pickRun(+tr.dataset.i)});
+  $('env').textContent=`Results generated ${d.generated_at} with Python ${d.python}. Stage B cap: ${d.time_limit} s per method.`;
+  finding();pickRun(0);
+  const ro=new ResizeObserver(drawGrid);ro.observe($('grid'));
+}
+
+fetch('results.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(boot).catch(e=>{$('finding').textContent='Could not load results.json ('+e.message+').'});
+}
+</script>
+</body>
+</html>
