@@ -25,6 +25,22 @@ def worked_example() -> Instance:
     )
 
 
+def matching_example() -> Instance:
+    """Figure 3: the worked example with u4 moved next to u1 (Section 3.5.5).
+    The two upper-route blockers can only reach one free cell beyond R, so
+    they have no distinct refuges; REUSE, JU and F keep the upper route."""
+    base = worked_example()
+    return Instance(
+        name="Matching example (Figure 3)",
+        rows=base.rows,
+        assigned=base.assigned,
+        unassigned=[("u1", (2, 3)), ("u2", (4, 1)), ("u3", (5, 1)), ("u4", (3, 3))],
+        note=("u4 moved from the cell right of R to the upper corridor next to u1. Both upper "
+              "blockers can only reach the single free cell right of R, so distinct-refuge "
+              "matching fails (q = m + 1) while REUSE gives q = 2."),
+    )
+
+
 # Parent maps. Assigned starts and goals are fixed per parent (Section 3.8).
 PARENTS = {
     # Family A: alternative corridors with exit pockets

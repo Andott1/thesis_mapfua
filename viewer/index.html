@@ -241,7 +241,7 @@ function allTable(){
 function finding(){
   const w=S.data.runs.find(r=>r.stratum==='worked'&&!r.assigned_filter),M=w.methods;
   $('finding').textContent=`On the worked example, CECM selects the lower route (q = ${M.CECM.q}) and the validated plan moves ${M.CECM.nua} unassigned agents; blocker counting (JU) and first-route selection (F) select the upper route, which has fewer blockers but needs NUA ${M.JU.nua}. `;
-  const g=S.data.runs.filter(r=>r.stratum!=='worked'&&!r.assigned_filter);let diff=0,both=0,fw=0;
+  const g=S.data.runs.filter(r=>r.stratum!=='worked'&&r.stratum!=='diagnostic'&&!r.assigned_filter);let diff=0,both=0,fw=0;
   g.forEach(r=>{const n=k=>r.methods[k].nua;if(n('CECM')!=null&&n('JU')!=null){both++;if(n('CECM')!==n('JU'))diff++}if(n('CECM')!=null&&n('F')!=null&&n('CECM')<n('F'))fw++});
   $('finding').textContent+=`On the ${g.length} generated instances, CECM and JU ${diff?`differ in validated NUA on ${diff} of ${both}`:`reach the same validated NUA on all ${both} that both complete`}, and CECM needs fewer moved agents than F on ${fw}.`;
 }

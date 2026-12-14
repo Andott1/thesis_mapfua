@@ -130,7 +130,10 @@ def _search(inst: Instance, routes, B, deadline, state_cap, ignore_unassigned=Fa
 
 
 def run_stage_b(inst: Instance, routes: List[List[Cell]], D: List[str], J, W,
-                time_limit=120.0, state_cap=5_000_000) -> StageBResult:
+                time_limit=120.0, state_cap=5_000_000, exhaustive=False) -> StageBResult:
+    """exhaustive=True (E8, Section 3.7.3): keep testing every budget after the
+    first feasible one, so that every budget receives both a static and an
+    exact verdict. The reported NUA is still the first feasible budget."""
     t0 = time.perf_counter()
     deadline = t0 + time_limit
     res = StageBResult("restricted-exhausted", None, None, None)
@@ -153,8 +156,9 @@ def run_stage_b(inst: Instance, routes: List[List[Cell]], D: List[str], J, W,
         if st in ("timeout", "memory-limit"):
             res.status = st
             break
-        if st == "found":
+        if st == "found" and res.nua is None:
             res.status, res.nua, res.budget, res.plan = "optimal", len(B), B, plan
-            break
+            if not exhaustive:
+                break
     res.seconds = time.perf_counter() - t0
     return res
